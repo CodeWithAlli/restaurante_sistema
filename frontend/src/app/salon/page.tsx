@@ -2,12 +2,20 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../../lib/supabaseClient'
 import Navigation from '../../components/Navigation'
+import { CheckCircle2, DollarSign, Bell, X, Check, Banknote, CreditCard, Wallet, Smartphone } from 'lucide-react'
+import Encabezado from '../../components/ui/Encabezado'
+
+const METODOS = [
+  { id: 'efectivo', nombre: 'Efectivo', detalle: 'Pago en dinero físico', Icono: Banknote },
+  { id: 'mercadopago', nombre: 'Mercado Pago', detalle: 'Pago con QR o app', Icono: Smartphone },
+  { id: 'tarjeta', nombre: 'Tarjeta', detalle: 'Débito o crédito', Icono: CreditCard },
+]
 
 export default function SalonPage() {
   const [mesas, setMesas] = useState<any[]>([])
   const [alertaGlobal, setAlertaGlobal] = useState(false)
-  const [mesaACobrar, setMesaACobrar] = useState<{pedidoId: number, mesaId: number} | null>(null)
-
+  const [mesaACobrar, setMesaACobrar] = useState<{ pedidoId: number, mesaId: number } | null>(null)
+  const [metodoSeleccionado, setMetodoSeleccionado] = useState<string | null>(null)
 
   const fetchMesas = async () => {
     const { data, error } = await supabase
@@ -20,7 +28,7 @@ export default function SalonPage() {
         pedidos (id, estado, total)
       `)
       .order('numero_mesa', { ascending: true })
-    
+
     if (data) {
       setMesas(data)
       const hayAlerta = data.some((m: any) => m.alerta_mozo)
@@ -31,11 +39,7 @@ export default function SalonPage() {
 
   useEffect(() => {
     fetchMesas()
-
-    // Recarga automática cada 2 segundos (por si falla el WebSocket)
-    const intervalo = setInterval(() => {
-      fetchMesas()
-    }, 2000)
+    const intervalo = setInterval(() => fetchMesas(), 3000)
 
     const canal = supabase
       .channel('salon-realtime')
@@ -43,132 +47,183 @@ export default function SalonPage() {
       .on('postgres_changes', { event: '*', schema: 'public', table: 'pedidos' }, () => fetchMesas())
       .subscribe()
 
-    return () => { 
+    return () => {
       clearInterval(intervalo)
-      supabase.removeChannel(canal) 
+      supabase.removeChannel(canal)
     }
   }, [])
 
-  // Atender el llamado del mozo (apagar alerta roja)
   const atenderMesa = async (mesaId: number) => {
     await supabase.from('mesas').update({ alerta_mozo: false }).eq('id', mesaId)
     fetchMesas()
   }
 
-  // Entregar la comida
   const entregarPedido = async (pedidoId: number) => {
     await supabase.from('pedidos').update({ estado: 'entregado' }).eq('id', pedidoId)
     fetchMesas()
   }
 
-  // COBRAR Y CERRAR MESA
-  const cobrarMesa = async (pedidoId: number, mesaId: number, metodo: string) => {
-    // 1. Actualizamos el pedido con el método de pago
-    await supabase.from('pedidos').update({ estado: 'pagado', metodo_pago: metodo }).eq('id', pedidoId)
-    
-    // 2. Liberamos la mesa
-    await supabase.from('mesas').update({ estado: 'libre', alerta_mozo: false }).eq('id', mesaId)
-    
-    // 3. Recargamos la vista
-    fetchMesas()
+  const cobrarMesa = async (metodo: string) => {
+    if (!mesaACobrar) return
+    const { pedidoId, mesaId } = mesaACobrar
+
+    try {
+      // 1. Marcar el pedido como pagado
+      const { error: errorPedido } = await supabase
+        .from('pedidos')
+        .update({ estado: 'pagado', metodo_pago: metodo })
+        .eq('id', pedidoId)
+
+      if (errorPedido) throw errorPedido
+
+      // 2. Liberar la mesa en la base de datos
+      const { error: errorMesa } = await supabase
+        .from('mesas')
+        .update({ estado: 'libre', alerta_mozo: false })
+        .eq('id', mesaId)
+
+      if (errorMesa) throw errorMesa
+
+      // 3. Si todo sale bien, actualizamos la vista
+      setMesaACobrar(null)
+      fetchMesas() // Forzamos recarga inmediata
+
+    } catch (error: any) {
+      alert("Error al cobrar: " + error.message)
+    }
   }
 
   return (
-    <div className="min-h-screen bg-gray-900 text-white p-6">
+    <div className="min-h-screen pb-10">
       <Navigation />
-      <div className="flex justify-between items-center mb-8 border-b border-gray-700 pb-4">
-        <h1 className="text-3xl font-bold text-blue-500">🏃 SALÓN / MESERO</h1>
-        {alertaGlobal && (
-          <div className="bg-red-600 px-4 py-2 rounded-full font-bold animate-pulse">
-            🔔 Hay mesas llamando
-          </div>
-        )}
-      </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        {mesas.map((mesa) => {
-          const pedidoListo = mesa.pedidos?.find((p: any) => p.estado === 'listo')
-          const pidioCuenta = mesa.pedidos?.find((p: any) => p.estado === 'pidio_cuenta')
-          const pedidoActivo = mesa.pedidos?.find((p: any) => ['recibido', 'en_cocina', 'listo', 'pidio_cuenta'].includes(p.estado))
-
-          // Determinamos el estilo del borde y fondo
-          let borde = 'border-gray-700 bg-gray-800 opacity-60'
-          if (mesa.alerta_mozo) borde = 'border-red-500 bg-red-900/30 animate-pulse'
-          else if (pidioCuenta) borde = 'border-orange-500 bg-orange-900/30'
-          else if (pedidoListo) borde = 'border-green-500 bg-green-900/30'
-          else if (mesa.estado === 'ocupada') borde = 'border-blue-500 bg-gray-800'
-
-          return (
-            <div key={mesa.id} className={`p-4 rounded-xl border-2 transition-all ${borde}`}>
-              <div className="flex justify-between items-start mb-2">
-                <h2 className="text-3xl font-black">Mesa {mesa.numero_mesa}</h2>
-                <span className={`text-xs px-2 py-1 rounded uppercase font-bold ${
-                  mesa.estado === 'ocupada' ? 'bg-blue-600' : 'bg-gray-600'
-                }`}>
-                  {mesa.estado}
-                </span>
-              </div>
-
-              <div className="space-y-2 mt-4">
-                {/* 1. Botón de Alerta Mozo */}
-                {mesa.alerta_mozo && (
-                  <button onClick={() => atenderMesa(mesa.id)} className="w-full bg-red-600 hover:bg-red-500 py-3 rounded-lg font-bold">
-                    Atender Llamado
-                  </button>
-                )}
-
-                {/* 2. Botón de Cobrar */}
-                {pidioCuenta && (
-                  <button onClick={() => setMesaACobrar({ pedidoId: pidioCuenta.id, mesaId: mesa.id })} className="w-full bg-orange-600 hover:bg-orange-500 py-3 rounded-lg font-bold">
-                    Cobrar / Cerrar Mesa
-                  </button>
-                )}
-
-                {/* 3. Botón de Entregar */}
-                {pedidoListo && !pidioCuenta && (
-                  <button onClick={() => entregarPedido(pedidoListo.id)} className="w-full bg-green-600 hover:bg-green-500 py-3 rounded-lg font-bold">
-                    Entregar Pedido
-                  </button>
-                )}
-
-                {/* 4. Textos de estado */}
-                {!pedidoListo && !pidioCuenta && pedidoActivo && !mesa.alerta_mozo && (
-                  <div className="text-center text-sm text-gray-400 py-3 bg-gray-900/50 rounded-lg">
-                    En preparación...
-                  </div>
-                )}
-
-                {!pedidoActivo && !mesa.alerta_mozo && !pedidoListo && (
-                  <div className="text-center text-sm text-gray-500 py-3 bg-gray-900/50 rounded-lg">
-                    Mesa Libre
-                  </div>
-                )}
-              </div>
+      <div className="mx-auto max-w-7xl p-6">
+        <Encabezado titulo="Salón / Mesero" descripcion="Controla el estado de las mesas y atiende los pedidos">
+          {alertaGlobal && (
+            <div role="alert" className="flex animate-pulse items-center gap-2 self-start rounded-full border border-vino/60 bg-vino/10 px-4 py-2 font-medium text-vino sm:self-auto">
+              <Bell strokeWidth={1.5} className="h-4 w-4" />
+              Hay mesas llamando
             </div>
-          )
-        })}
+          )}
+        </Encabezado>
+
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {mesas.map((mesa) => {
+            const pedidoListo = mesa.pedidos?.find((p: any) => p.estado === 'listo')
+            const pidioCuenta = mesa.pedidos?.find((p: any) => p.estado === 'pidio_cuenta')
+            const pedidoActivo = mesa.pedidos?.find((p: any) => ['recibido', 'en_cocina', 'listo', 'pidio_cuenta'].includes(p.estado))
+
+            let estilo = { barra: 'bg-linea', fondo: '', punto: 'bg-tenue', texto: 'text-humo', etiqueta: 'Libre' }
+
+            if (mesa.alerta_mozo) {
+              estilo = { barra: 'bg-vino', fondo: 'bg-vino/10 animate-pulse', punto: 'bg-vino', texto: 'text-vino', etiqueta: 'Llamando' }
+            } else if (pidioCuenta) {
+              estilo = { barra: 'bg-oro', fondo: 'bg-oro/5', punto: 'bg-oro', texto: 'text-oro-claro', etiqueta: 'Cuenta' }
+            } else if (pedidoListo) {
+              estilo = { barra: 'bg-salvia', fondo: 'bg-salvia/5', punto: 'bg-salvia', texto: 'text-salvia', etiqueta: 'Listo' }
+            } else if (pedidoActivo) {
+              estilo = { barra: 'bg-bruma', fondo: 'bg-bruma/5', punto: 'bg-bruma', texto: 'text-bruma', etiqueta: 'Ocupada' }
+            }
+
+            return (
+              <div key={mesa.id} className={`panel relative flex min-h-44 flex-col overflow-hidden p-5 ${estilo.fondo}`}>
+                <span className={`absolute inset-y-0 left-0 w-1 ${estilo.barra}`} />
+
+                <div className="mb-5 flex items-start justify-between">
+                  <div>
+                    <p className="text-sm text-humo">Mesa</p>
+                    <h2 className="cifras font-display text-5xl font-medium leading-none">{mesa.numero_mesa}</h2>
+                  </div>
+                  <span className={`flex items-center gap-2 text-sm font-medium ${estilo.texto}`}>
+                    <span className={`h-2 w-2 rounded-full ${estilo.punto}`}></span>
+                    {estilo.etiqueta}
+                  </span>
+                </div>
+
+                <div className="mt-auto space-y-2">
+                  {mesa.alerta_mozo && (
+                    <button onClick={() => atenderMesa(mesa.id)} className="btn btn-granate w-full">
+                      <Bell strokeWidth={1.5} className="h-4 w-4" /> Atender Llamado
+                    </button>
+                  )}
+
+                  {pidioCuenta && (
+                    <button onClick={() => setMesaACobrar({ pedidoId: pidioCuenta.id, mesaId: mesa.id })} className="btn btn-oro w-full">
+                      <DollarSign strokeWidth={1.75} className="h-4 w-4" /> Cobrar / Cerrar
+                    </button>
+                  )}
+
+                  {pedidoListo && !pidioCuenta && (
+                    <button onClick={() => entregarPedido(pedidoListo.id)} className="btn btn-salvia w-full">
+                      <CheckCircle2 strokeWidth={1.75} className="h-4 w-4" /> Entregar Pedido
+                    </button>
+                  )}
+
+                  {!pedidoListo && !pidioCuenta && pedidoActivo && !mesa.alerta_mozo && (
+                    <div className="rounded-md bg-bruma/10 py-2.5 text-center text-sm text-bruma">
+                      En preparación...
+                    </div>
+                  )}
+
+                  {!pedidoActivo && !mesa.alerta_mozo && (
+                    <div className="rounded-md border border-dashed border-linea py-2.5 text-center text-sm text-humo">
+                      Mesa Libre
+                    </div>
+                  )}
+                </div>
+              </div>
+            )
+          })}
+        </div>
       </div>
-            {/* MODAL DE MÉTODO DE PAGO */}
+
+      {/* MODAL DE MÉTODO DE PAGO */}
       {mesaACobrar && (
-        <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50">
-          <div className="bg-gray-800 p-8 rounded-2xl shadow-2xl w-full max-w-md border border-gray-600">
-            <h3 className="text-2xl font-bold text-white mb-6 text-center">¿Cómo pagó el cliente?</h3>
-            
-            <div className="grid grid-cols-1 gap-4">
-              <button onClick={() => { cobrarMesa(mesaACobrar.pedidoId, mesaACobrar.mesaId, 'efectivo'); setMesaACobrar(null); }} className="w-full bg-green-600 hover:bg-green-500 py-4 rounded-xl font-bold text-xl transition-colors">
-                💵 Efectivo
-              </button>
-              <button onClick={() => { cobrarMesa(mesaACobrar.pedidoId, mesaACobrar.mesaId, 'mercadopago'); setMesaACobrar(null); }} className="w-full bg-blue-500 hover:bg-blue-400 py-4 rounded-xl font-bold text-xl transition-colors">
-                📱 Mercado Pago
-              </button>
-              <button onClick={() => { cobrarMesa(mesaACobrar.pedidoId, mesaACobrar.mesaId, 'tarjeta'); setMesaACobrar(null); }} className="w-full bg-purple-600 hover:bg-purple-500 py-4 rounded-xl font-bold text-xl transition-colors">
-                💳 Tarjeta
-              </button>
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+          <div className="panel animate-fade-in w-full max-w-2xl overflow-hidden bg-elevado shadow-2xl">
+
+            <div className="p-8 pb-0">
+              <div className="flex items-center gap-4">
+                <Wallet strokeWidth={1.25} className="h-9 w-9 text-oro" />
+                <div>
+                  <h3 className="font-display text-3xl font-medium">¿Cómo pagó el cliente?</h3>
+                  <p className="mt-1 text-sm text-humo">Selecciona el método de pago del pedido.</p>
+                </div>
+              </div>
+              <div className="hilo mt-6" />
             </div>
 
-            <button onClick={() => setMesaACobrar(null)} className="w-full mt-6 text-gray-400 hover:text-white transition-colors">
-              Cancelar
-            </button>
+            <div className="grid grid-cols-1 gap-4 p-8 md:grid-cols-3">
+              {METODOS.map(({ id, nombre, detalle, Icono }) => (
+                <button
+                  key={id}
+                  onClick={() => setMetodoSeleccionado(id)}
+                  className={`flex flex-col items-center justify-center gap-3 rounded-lg border p-6 transition-colors ${
+                    metodoSeleccionado === id
+                      ? 'border-oro bg-oro/10'
+                      : 'border-linea bg-fondo hover:border-oro/60'
+                  }`}
+                >
+                  <Icono strokeWidth={1.25} className={`h-10 w-10 ${metodoSeleccionado === id ? 'text-oro-claro' : 'text-humo'}`} />
+                  <span className="font-display text-2xl font-medium">{nombre}</span>
+                  <span className="text-center text-xs text-humo">{detalle}</span>
+                </button>
+              ))}
+            </div>
+
+            <div className="flex justify-end gap-3 border-t border-linea p-5">
+              <button onClick={() => { setMesaACobrar(null); setMetodoSeleccionado(null); }} className="btn btn-linea">
+                <X strokeWidth={1.5} className="h-5 w-5" /> Cancelar
+              </button>
+
+              <button
+                onClick={() => cobrarMesa(metodoSeleccionado!)}
+                disabled={!metodoSeleccionado}
+                className="btn btn-oro px-6"
+              >
+                <Check strokeWidth={1.75} className="h-5 w-5" /> Confirmar Pago
+              </button>
+            </div>
           </div>
         </div>
       )}

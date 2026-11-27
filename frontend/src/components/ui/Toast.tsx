@@ -16,24 +16,27 @@ export default function Toast({ mensaje, tipo = 'exito', onClose }: ToastProps) 
     return () => clearTimeout(timer)
   }, [onClose])
 
-  // Colores según el tipo
-  const colores = {
-    exito: 'bg-green-600 border-green-400',
-    error: 'bg-red-600 border-red-400',
-    info: 'bg-blue-600 border-blue-400'
+  // Color según el tipo
+  const estilos = {
+    exito: { borde: 'border-salvia/60', icono: 'text-salvia' },
+    error: { borde: 'border-vino/60', icono: 'text-vino' },
+    info: { borde: 'border-bruma/60', icono: 'text-bruma' },
   }
 
   const iconos = {
     exito: '✓',
     error: '✕',
-    info: 'ℹ'
+    info: 'ℹ',
   }
 
   return (
-    <div className={`fixed top-4 left-1/2 -translate-x-1/2 z-[100] flex items-center gap-3 px-6 py-4 rounded-xl border shadow-2xl text-white font-bold transition-all animate-fade-in ${colores[tipo]}`}>
-      <span className="text-xl">{iconos[tipo]}</span>
-      <p>{mensaje}</p>
-      <button onClick={onClose} className="ml-4 opacity-70 hover:opacity-100">✕</button>
+    <div
+      role="status"
+      className={`animate-fade-in fixed left-1/2 top-5 z-[100] flex -translate-x-1/2 items-center gap-3 rounded-md border bg-elevado px-5 py-3.5 text-marfil shadow-2xl ${estilos[tipo].borde}`}
+    >
+      <span className={`text-lg ${estilos[tipo].icono}`}>{iconos[tipo]}</span>
+      <p className="font-medium">{mensaje}</p>
+      <button onClick={onClose} aria-label="Cerrar" className="ml-3 text-humo hover:text-marfil">✕</button>
     </div>
   )
 }

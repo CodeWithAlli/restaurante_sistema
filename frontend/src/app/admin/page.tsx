@@ -3,17 +3,25 @@ import { useEffect, useState } from 'react'
 import { createClient } from '../../lib/supabase/client'
 import Navigation from '../../components/Navigation'
 import Toast from '../../components/ui/Toast'
+import FormularioPlato from '../../components/admin/FormularioPlato'
+import ListaPlatos from '../../components/admin/ListaPlatos'
+import Encabezado from '../../components/ui/Encabezado'
 
 export default function AdminPage() {
   const [productos, setProductos] = useState<any[]>([])
+  const [categorias, setCategorias] = useState<any[]>([])
+  const [busqueda, setBusqueda] = useState('')
+  const [categoriaFiltro, setCategoriaFiltro] = useState('Todas')
+
+  // Estados del formulario
   const [nombre, setNombre] = useState('')
   const [precio, setPrecio] = useState('')
+  const [categoria, setCategoria] = useState('')
   const [archivo, setArchivo] = useState<File | null>(null)
   const [subiendo, setSubiendo] = useState(false)
-  
-  // Estado para el Toast
-  const [toast, setToast] = useState<{ mensaje: string, tipo: 'exito' | 'error' | 'info' } | null>(null)
+  const [productoEditando, setProductoEditando] = useState<any | null>(null)
 
+  const [toast, setToast] = useState<{ mensaje: string, tipo: 'exito' | 'error' | 'info' } | null>(null)
   const supabase = createClient()
 
   const cargarProductos = async () => {
@@ -23,149 +31,212 @@ export default function AdminPage() {
 
   useEffect(() => {
     cargarProductos()
+    const cargarCategorias = async () => {
+      const { data } = await supabase.from('categorias').select('*').order('nombre')
+      if (data) {
+        setCategorias(data)
+        if (data.length > 0 && !categoria) setCategoria(data[0].nombre)
+      }
+    }
+    cargarCategorias()
   }, [])
 
-  const crearProducto = async (e: React.FormEvent) => {
+  const resetForm = () => {
+    setNombre('')
+    setPrecio('')
+    setCategoria(categorias[0]?.nombre || '')
+    setArchivo(null)
+    setProductoEditando(null)
+  }
+
+  const handleEditar = (prod: any) => {
+    setProductoEditando(prod)
+    setNombre(prod.nombre)
+    setPrecio(prod.precio.toString())
+    setCategoria(prod.categoria || '')
+    setArchivo(null)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  const guardarProducto = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!nombre || !precio) {
-      setToast({ mensaje: 'Faltan datos: nombre y precio son obligatorios', tipo: 'error' })
+    if (!nombre || !precio || !categoria) {
+      setToast({ mensaje: 'Faltan datos: nombre, precio y categoría', tipo: 'error' })
       return
     }
     setSubiendo(true)
 
-    let imagen_url = null
+    // Crear la categoría si no existe
+    const categoriaLimpia = categoria.trim()
+    const existeCategoria = categorias.find(c => c.nombre.toLowerCase() === categoriaLimpia.toLowerCase())
+    if (!existeCategoria) {
+      const { data: nuevaCat, error: errorCat } = await supabase
+        .from('categorias')
+        .insert({ nombre: categoriaLimpia, icono: 'Utensils' })
+        .select()
+        .single()
 
-    // 1. Subir la imagen si el usuario seleccionó una
+      if (errorCat && errorCat.code !== '23505') {
+        setToast({ mensaje: 'Error al crear categoría: ' + errorCat.message, tipo: 'error' })
+        setSubiendo(false)
+        return
+      }
+      if (nuevaCat) setCategorias([...categorias, nuevaCat])
+    }
+
+    let imagen_url = productoEditando?.imagen_url || null
+
     if (archivo) {
       const fileName = `${Date.now()}-${archivo.name}`
-      const { error: uploadError } = await supabase.storage
-        .from('platos')
-        .upload(fileName, archivo)
-
+      const { error: uploadError } = await supabase.storage.from('platos').upload(fileName, archivo)
       if (uploadError) {
         setToast({ mensaje: 'Error subiendo imagen: ' + uploadError.message, tipo: 'error' })
         setSubiendo(false)
         return
       }
-
-      const { data: publicUrlData } = supabase.storage
-        .from('platos')
-        .getPublicUrl(fileName)
-
+      const { data: publicUrlData } = supabase.storage.from('platos').getPublicUrl(fileName)
       imagen_url = publicUrlData.publicUrl
     }
 
-    // 2. Guardar en la base de datos
-    const { error } = await supabase.from('productos').insert({
-      nombre,
-      precio: Number(precio),
-      imagen_url,
-      disponible: true
-    })
+    let error
+    if (productoEditando) {
+      const { error: updateError } = await supabase.from('productos').update({
+        nombre, precio: Number(precio), categoria: categoriaLimpia, imagen_url
+      }).eq('id', productoEditando.id)
+      error = updateError
+    } else {
+      const { error: insertError } = await supabase.from('productos').insert({
+        nombre, precio: Number(precio), categoria: categoriaLimpia, imagen_url, disponible: true
+      })
+      error = insertError
+    }
 
     if (error) {
       setToast({ mensaje: 'Error guardando: ' + error.message, tipo: 'error' })
     } else {
-      setNombre('')
-      setPrecio('')
-      setArchivo(null)
+      setToast({ mensaje: productoEditando ? '¡Plato actualizado!' : '¡Plato creado!', tipo: 'exito' })
+      resetForm()
       cargarProductos()
-      setToast({ mensaje: '¡Plato creado con éxito!', tipo: 'exito' })
     }
     setSubiendo(false)
   }
 
+  const eliminarProducto = async (id: number) => {
+    if (!confirm('¿Estás seguro de eliminar este plato?')) return
+    const { error } = await supabase.from('productos').delete().eq('id', id)
+    if (error) setToast({ mensaje: 'Error al eliminar: ' + error.message, tipo: 'error' })
+    else {
+      setToast({ mensaje: 'Plato eliminado', tipo: 'info' })
+      cargarProductos()
+    }
+  }
+
   const toggleDisponible = async (id: number, actual: boolean) => {
-    // Cambiamos el estado visual inmediatamente (Optimistic UI)
     setProductos(productos.map(p => p.id === id ? { ...p, disponible: !actual } : p))
-
-    // Actualizamos en Supabase
-    const { error } = await supabase
-      .from('productos')
-      .update({ disponible: !actual })
-      .eq('id', id)
-
+    const { error } = await supabase.from('productos').update({ disponible: !actual }).eq('id', id)
     if (error) {
       setToast({ mensaje: 'Error en la base de datos: ' + error.message, tipo: 'error' })
-      // Si falla, revertimos el cambio visual
       setProductos(productos.map(p => p.id === id ? { ...p, disponible: actual } : p))
     }
   }
 
+  const productosFiltrados = productos.filter(prod => {
+    const coincideNombre = prod.nombre.toLowerCase().includes(busqueda.toLowerCase())
+    const coincideCategoria = categoriaFiltro === 'Todas' || prod.categoria === categoriaFiltro
+    return coincideNombre && coincideCategoria
+  })
+
+  // Función para crear una nueva categoría desde el formulario
+  const agregarCategoria = async (nuevaCatNombre: string) => {
+    const { data, error } = await supabase
+      .from('categorias')
+      .insert({ nombre: nuevaCatNombre, icono: 'Utensils' })
+      .select()
+      .single()
+
+    if (error) {
+      setToast({ mensaje: 'Error al crear categoría: ' + error.message, tipo: 'error' })
+    } else if (data) {
+      setCategorias([...categorias, data])
+      setToast({ mensaje: '¡Categoría creada con éxito!', tipo: 'exito' })
+    }
+  }
+
+    // Función para eliminar una categoría
+  const eliminarCategoria = async (nombreCat: string) => {
+    // 1. Buscamos el ID de la categoría por su nombre
+    const { data: catData } = await supabase
+      .from('categorias')
+      .select('id')
+      .eq('nombre', nombreCat)
+      .single()
+
+    if (!catData) {
+      setToast({ mensaje: 'Categoría no encontrada', tipo: 'error' })
+      return
+    }
+
+    // 2. Eliminamos la categoría de la tabla
+    const { error: deleteError } = await supabase
+      .from('categorias')
+      .delete()
+      .eq('id', catData.id)
+
+    if (deleteError) {
+      setToast({ mensaje: 'Error al eliminar: ' + deleteError.message, tipo: 'error' })
+      return
+    }
+
+    // 3. (Opcional) Reasignamos los platos de esa categoría a "General" o vacío
+    await supabase
+      .from('productos')
+      .update({ categoria: 'General' })
+      .eq('categoria', nombreCat)
+
+    // 4. Actualizamos el estado local
+    setCategorias(categorias.filter(c => c.nombre !== nombreCat))
+    setToast({ mensaje: 'Categoría eliminada correctamente', tipo: 'info' })
+    cargarProductos() // Recargamos los productos para reflejar el cambio
+  }
+
   return (
-    <div className="min-h-screen bg-slate-900 text-white">
+    <div className="min-h-screen pb-10">
       <Navigation />
-      
-      {/* Renderizamos el Toast si hay un mensaje */}
       {toast && <Toast mensaje={toast.mensaje} tipo={toast.tipo} onClose={() => setToast(null)} />}
-      
-      <div className="p-6">
-        <h1 className="text-3xl font-bold text-orange-500 mb-8">⚙️ ADMINISTRACIÓN DE MENÚ</h1>
-        
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-          {/* Formulario para crear plato */}
-          <div className="bg-slate-800 p-6 rounded-xl border border-slate-700">
-            <h2 className="text-xl font-bold mb-4">Agregar Nuevo Plato</h2>
-            <form onSubmit={crearProducto} className="space-y-4">
-              <input
-                type="text"
-                placeholder="Nombre del plato"
-                value={nombre}
-                onChange={(e) => setNombre(e.target.value)}
-                className="w-full bg-slate-900 p-3 rounded-lg border border-slate-700 focus:border-blue-500 outline-none"
-              />
-              <input
-                type="number"
-                placeholder="Precio"
-                value={precio}
-                onChange={(e) => setPrecio(e.target.value)}
-                className="w-full bg-slate-900 p-3 rounded-lg border border-slate-700 focus:border-blue-500 outline-none"
-              />
-              <div>
-                <label className="text-sm text-gray-400 block mb-2">Foto del plato (opcional)</label>
-                <input
-                  type="file"
-                  accept="image/*"
-                  onChange={(e) => setArchivo(e.target.files ? e.target.files[0] : null)}
-                  className="w-full bg-slate-900 p-3 rounded-lg border border-slate-700 text-sm"
-                />
-              </div>
-              <button
-                type="submit"
-                disabled={subiendo}
-                className="w-full bg-orange-600 hover:bg-orange-500 py-3 rounded-lg font-bold transition-colors disabled:opacity-50"
-              >
-                {subiendo ? 'Subiendo...' : 'Guardar Plato'}
-              </button>
-            </form>
+
+      <div className="mx-auto max-w-7xl p-6">
+        <Encabezado
+          titulo="Administración de Menú"
+          descripcion="Gestiona los platos, precios y disponibilidad"
+        />
+
+        <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
+          <div className="lg:col-span-1">
+            <FormularioPlato
+              nombre={nombre} setNombre={setNombre}
+              precio={precio} setPrecio={setPrecio}
+              categoria={categoria} setCategoria={setCategoria}
+              categorias={categorias}
+              onAgregarCategoria={agregarCategoria}
+              onEliminarCategoria={eliminarCategoria}
+              archivo={archivo} setArchivo={setArchivo}
+              subiendo={subiendo}
+              productoEditando={productoEditando}
+              onSubmit={guardarProducto}
+              onCancelar={resetForm}
+            />
           </div>
 
-          {/* Lista de platos */}
-          <div className="bg-slate-800 p-6 rounded-xl border border-slate-700">
-            <h2 className="text-xl font-bold mb-4">Lista de Platos</h2>
-            <div className="space-y-3 max-h-[600px] overflow-y-auto pr-2">
-              {productos.map((prod) => (
-                <div key={prod.id} className={`flex justify-between items-center bg-slate-900 p-3 rounded-lg border border-slate-700 transition-opacity ${!prod.disponible ? 'opacity-50' : ''}`}>
-                  <div className="flex items-center gap-3">
-                    {prod.imagen_url ? (
-                      <img src={prod.imagen_url} alt={prod.nombre} className="w-12 h-12 object-cover rounded-md" />
-                    ) : (
-                      <div className="w-12 h-12 bg-slate-700 rounded-md flex items-center justify-center text-xs">Sin foto</div>
-                    )}
-                    <div>
-                      <p className="font-bold">{prod.nombre} {!prod.disponible && <span className="text-xs text-red-400">(Oculto)</span>}</p>
-                      <p className="text-sm text-gray-400">${prod.precio}</p>
-                    </div>
-                  </div>
-                  <button
-                    onClick={() => toggleDisponible(prod.id, prod.disponible)}
-                    className={`px-4 py-2 rounded-lg text-sm font-bold transition-colors ${prod.disponible ? 'bg-red-600/20 text-red-400 hover:bg-red-600/40' : 'bg-green-600/20 text-green-400 hover:bg-green-600/40'}`}
-                  >
-                    {prod.disponible ? 'Ocultar' : 'Mostrar'}
-                  </button>
-                </div>
-              ))}
-            </div>
+          <div className="lg:col-span-2">
+            <ListaPlatos
+              productosFiltrados={productosFiltrados}
+              busqueda={busqueda} setBusqueda={setBusqueda}
+              categoriaFiltro={categoriaFiltro} setCategoriaFiltro={setCategoriaFiltro}
+              categorias={categorias}
+              onEditar={handleEditar}
+              onEliminar={eliminarProducto}
+              onToggleDisponible={toggleDisponible}
+            />
           </div>
         </div>
       </div>
