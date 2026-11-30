@@ -32,7 +32,7 @@ export default function Toast({ mensaje, tipo = 'exito', onClose }: ToastProps) 
   return (
     <div
       role="status"
-      className={`animate-fade-in fixed left-1/2 top-5 z-[100] flex -translate-x-1/2 items-center gap-3 rounded-md border bg-elevado px-5 py-3.5 text-marfil shadow-2xl ${estilos[tipo].borde}`}
+      className={`animate-fade-in fixed left-1/2 top-5 z-[100] flex -translate-x-1/2 items-center gap-3 rounded-xl border bg-elevado px-5 py-3.5 text-marfil shadow-2xl ${estilos[tipo].borde}`}
     >
       <span className={`text-lg ${estilos[tipo].icono}`}>{iconos[tipo]}</span>
       <p className="font-medium">{mensaje}</p>

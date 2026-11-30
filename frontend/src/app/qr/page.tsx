@@ -4,6 +4,7 @@ import { QRCodeSVG } from 'qrcode.react'
 import Navigation from '../../components/Navigation'
 import { QrCode, Printer, ArrowLeft, Plus, Trash2 } from 'lucide-react'
 import Link from 'next/link'
+import { LogoIcono } from '../../components/ui/Marca'
 import { supabase } from '../../lib/supabaseClient'
 import Toast from '../../components/ui/Toast'
 import ConfirmModal from '../../components/ui/ConfirmModal'
@@ -100,7 +101,7 @@ export default function QRPage() {
       <div className="mx-auto max-w-6xl p-6">
 
         {/* Cabecera con botón de volver */}
-        <header className="mb-8 flex flex-col gap-4 border-b border-linea pb-6 sm:flex-row sm:items-end sm:justify-between print:hidden">
+        <header className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between print:hidden">
           <div className="flex items-center gap-4">
             <Link
               href="/caja"
@@ -110,13 +111,14 @@ export default function QRPage() {
             >
               <ArrowLeft strokeWidth={1.5} className="h-5 w-5" />
             </Link>
+            <QrCode strokeWidth={1.5} className="hidden h-10 w-10 shrink-0 text-oro sm:block" />
             <div>
-              <h1 className="font-display text-4xl font-medium leading-tight">Generador de Códigos QR</h1>
-              <p className="mt-1 text-humo">Crea e imprime los códigos QR de cada mesa</p>
+              <h1 className="font-display text-3xl font-semibold leading-tight text-oro">Generador de Códigos QR</h1>
+              <p className="mt-0.5 text-sm text-humo">Crea e imprime los códigos QR de cada mesa</p>
             </div>
           </div>
 
-          <button onClick={() => window.print()} className="btn btn-linea self-start sm:self-auto">
+          <button onClick={() => window.print()} className="btn btn-oro self-start sm:self-auto">
             <Printer strokeWidth={1.5} className="h-4 w-4" /> Imprimir Todos
           </button>
         </header>
@@ -147,14 +149,14 @@ export default function QRPage() {
           {mesas.map((mesa) => (
             <div
               key={mesa.id}
-              className="group relative flex flex-col items-center rounded-lg border border-[#c9a464]/60 bg-[#f7f2e9] p-6 text-[#26201a]"
+              className="group relative flex flex-col items-center rounded-2xl border border-white/10 bg-white p-6 text-[#0b1220]"
             >
 
               {/* Botón eliminar mesa (solo visible en pantalla) */}
               {mesa.estado === 'libre' && (
                 <button
                   onClick={() => solicitarEliminarMesa(mesa.id, mesa.numero_mesa, mesa.estado)}
-                  className="absolute right-2 top-2 rounded-md bg-[#26201a]/5 p-1.5 text-[#8a2f35] opacity-0 transition-opacity hover:bg-[#8a2f35]/15 focus-visible:opacity-100 group-hover:opacity-100 print:hidden"
+                  className="absolute right-2 top-2 rounded-xl bg-[#0b1220]/5 p-1.5 text-[#b91c1c] opacity-0 transition-opacity hover:bg-[#b91c1c]/15 focus-visible:opacity-100 group-hover:opacity-100 print:hidden"
                   title="Eliminar mesa"
                   aria-label={`Eliminar mesa ${mesa.numero_mesa}`}
                 >
@@ -162,15 +164,11 @@ export default function QRPage() {
                 </button>
               )}
 
-              {/* Nombre del restaurante */}
-              <div className="mb-3 text-center leading-none">
-                <p className="font-display text-2xl font-semibold">Restaurante</p>
-                <p className="mt-1 text-xs tracking-wide text-[#26201a]/60">Sistema</p>
+              {/* Logo y número de mesa */}
+              <div className="mb-4 flex items-center gap-2">
+                <LogoIcono className="h-7 w-7 text-oro" />
+                <h2 className="cifras font-display text-2xl font-bold">Mesa {mesa.numero_mesa}</h2>
               </div>
-
-              <div className="mb-4 h-px w-16 bg-[#c9a464]" />
-
-              <h2 className="cifras mb-4 font-display text-4xl font-medium">Mesa {mesa.numero_mesa}</h2>
 
               {urlBase && (
                 <QRCodeSVG
@@ -179,11 +177,11 @@ export default function QRPage() {
                   level="H"
                   includeMargin={false}
                   bgColor="transparent"
-                  fgColor="#26201a"
+                  fgColor="#0b1220"
                 />
               )}
 
-              <p className="mt-4 text-center text-xs text-[#26201a]/60">
+              <p className="mt-4 text-center text-xs text-[#0b1220]/70">
                 Escanea para ver el menú
               </p>
             </div>
@@ -191,9 +189,9 @@ export default function QRPage() {
         </div>
 
         {mesas.length === 0 && (
-          <div className="rounded-lg border border-dashed border-linea py-20 text-center">
+          <div className="rounded-2xl border border-dashed border-linea py-20 text-center">
             <QrCode strokeWidth={1.25} className="mx-auto mb-4 h-14 w-14 text-tenue" />
-            <p className="font-display text-3xl text-humo">No hay mesas creadas aún.</p>
+            <p className="font-display text-2xl text-humo">No hay mesas creadas aún.</p>
             <p className="mt-2 text-sm text-humo">Agrega una mesa arriba para generar su QR.</p>
           </div>
         )}

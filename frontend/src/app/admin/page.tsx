@@ -6,6 +6,7 @@ import Toast from '../../components/ui/Toast'
 import FormularioPlato from '../../components/admin/FormularioPlato'
 import ListaPlatos from '../../components/admin/ListaPlatos'
 import Encabezado from '../../components/ui/Encabezado'
+import { Utensils } from 'lucide-react'
 
 export default function AdminPage() {
   const [productos, setProductos] = useState<any[]>([])
@@ -208,6 +209,7 @@ export default function AdminPage() {
         <Encabezado
           titulo="Administración de Menú"
           descripcion="Gestiona los platos, precios y disponibilidad"
+          Icono={Utensils}
         />
 
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">

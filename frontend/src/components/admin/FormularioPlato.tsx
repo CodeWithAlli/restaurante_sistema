@@ -57,7 +57,7 @@ export default function FormularioPlato({
     <>
       <div className="panel sticky top-24 p-6">
         <div className="mb-6 flex items-center justify-between">
-          <h2 className="font-display text-3xl font-medium">{productoEditando ? 'Editar Plato' : 'Agregar Nuevo Plato'}</h2>
+          <h2 className="font-display text-2xl font-semibold">{productoEditando ? 'Editar Plato' : 'Agregar Nuevo Plato'}</h2>
           {productoEditando && (
             <button onClick={onCancelar} aria-label="Cancelar edición" className="p-1.5 text-humo transition-colors hover:text-marfil">
               <X strokeWidth={1.5} className="h-5 w-5" />
@@ -132,7 +132,7 @@ export default function FormularioPlato({
 
           {/* Nueva categoría (aparece al tocar el +) */}
           {mostrandoNuevaCat && (
-            <div className="animate-fade-in flex flex-col gap-3 rounded-md border border-oro/30 bg-fondo p-4">
+            <div className="animate-fade-in flex flex-col gap-3 rounded-xl border border-oro/30 bg-fondo p-4">
               <p className="flex items-center gap-1.5 text-sm text-oro-claro">
                 <Tag strokeWidth={1.5} className="h-4 w-4" /> Nueva categoría
               </p>
@@ -154,7 +154,7 @@ export default function FormularioPlato({
           {/* Subir foto */}
           <div>
             <label className="etiqueta">Foto del plato (opcional)</label>
-            <div className="group relative cursor-pointer rounded-md border border-dashed border-linea p-6 text-center transition-colors hover:border-oro/60 hover:bg-elevado/50">
+            <div className="group relative cursor-pointer rounded-xl border border-dashed border-linea p-6 text-center transition-colors hover:border-oro/60 hover:bg-elevado/50">
               <input
                 type="file"
                 accept="image/*"
@@ -168,7 +168,7 @@ export default function FormularioPlato({
               <p className="mt-1 text-xs text-tenue">PNG, JPG (máx. 5MB)</p>
             </div>
             {productoEditando?.imagen_url && !archivo && (
-              <div className="mt-3 flex items-center gap-2 rounded-md bg-oro/10 p-2 text-sm text-oro-claro">
+              <div className="mt-3 flex items-center gap-2 rounded-xl bg-oro/10 p-2 text-sm text-oro-claro">
                 <ImageIcon strokeWidth={1.5} className="h-4 w-4" /> Imagen actual guardada
               </div>
             )}
@@ -190,14 +190,14 @@ export default function FormularioPlato({
 
             <div className="mb-4 mt-1 flex items-center gap-3">
               <AlertTriangle strokeWidth={1.5} className="h-6 w-6 text-vino" />
-              <h3 className="font-display text-2xl font-medium">Eliminar Categoría</h3>
+              <h3 className="font-display text-xl font-semibold">Eliminar Categoría</h3>
             </div>
 
             <p className="mb-4 text-sm leading-relaxed text-humo">
-              Estás a punto de eliminar la categoría <strong className="rounded bg-fondo px-2 py-0.5 font-medium text-marfil">{categoria}</strong>.
+              Estás a punto de eliminar la categoría <strong className="rounded-lg bg-fondo px-2 py-0.5 font-medium text-marfil">{categoria}</strong>.
             </p>
 
-            <div className="mb-6 rounded-md border border-oro/30 bg-oro/10 p-4">
+            <div className="mb-6 rounded-xl border border-oro/30 bg-oro/10 p-4">
               <p className="text-xs leading-relaxed text-oro-claro">
                 <strong>Advertencia:</strong> Los platos que tengan esta categoría se quedarán sin categoría (o irán a "General") y no se verán en el menú del cliente hasta que les asignes una nueva.
               </p>

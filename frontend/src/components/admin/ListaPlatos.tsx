@@ -51,7 +51,7 @@ export default function ListaPlatos({
         {productosFiltrados.length === 0 ? (
           <div className="py-16 text-center">
             <UtensilsCrossed strokeWidth={1.25} className="mx-auto mb-3 h-12 w-12 text-tenue" />
-            <p className="font-display text-2xl">No se encontraron platos</p>
+            <p className="font-display text-xl">No se encontraron platos</p>
             <p className="mt-1 text-sm text-humo">Prueba con otros filtros o crea un nuevo plato.</p>
           </div>
         ) : (
@@ -65,7 +65,7 @@ export default function ListaPlatos({
               >
                 <div className="flex min-w-0 items-center gap-4">
                   {/* Imagen del plato */}
-                  <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded bg-elevado">
+                  <div className="relative h-16 w-20 shrink-0 overflow-hidden rounded-xl bg-elevado">
                     {prod.imagen_url ? (
                       <img
                         src={prod.imagen_url}
@@ -81,17 +81,17 @@ export default function ListaPlatos({
 
                   {/* Información del plato */}
                   <div className="min-w-0">
-                    <h3 className="flex items-center gap-2 font-display text-xl font-medium leading-tight">
+                    <h3 className="flex items-center gap-2 font-display text-lg font-semibold leading-tight">
                       {prod.nombre}
                       {!prod.disponible && (
-                        <span className="flex items-center gap-1 rounded bg-vino/15 px-2 py-0.5 font-sans text-xs text-vino">
+                        <span className="flex items-center gap-1 rounded-lg bg-vino/15 px-2 py-0.5 font-sans text-xs text-vino">
                           <EyeOff strokeWidth={1.5} className="h-3 w-3" /> Oculto
                         </span>
                       )}
                     </h3>
                     <div className="mt-1 flex items-center gap-3">
                       <span className="cifras text-oro">S/ {Number(prod.precio).toFixed(2)}</span>
-                      <span className="rounded border border-linea px-2 py-0.5 text-xs text-humo">
+                      <span className="rounded-full bg-elevado px-3 py-0.5 text-xs text-humo">
                         {prod.categoria || 'General'}
                       </span>
                     </div>
@@ -111,7 +111,7 @@ export default function ListaPlatos({
 
                   <button
                     onClick={() => onEditar(prod)}
-                    className="btn btn-linea px-2.5 py-2"
+                    className="flex h-9 w-9 items-center justify-center rounded-lg bg-oro/15 text-oro transition-colors hover:bg-oro/25"
                     title="Editar plato"
                     aria-label="Editar plato"
                   >
@@ -120,7 +120,7 @@ export default function ListaPlatos({
 
                   <button
                     onClick={() => onEliminar(prod.id)}
-                    className="btn btn-linea px-2.5 py-2 hover:border-vino hover:text-vino"
+                    className="flex h-9 w-9 items-center justify-center rounded-lg bg-vino/15 text-vino transition-colors hover:bg-vino/25"
                     title="Eliminar plato"
                     aria-label="Eliminar plato"
                   >

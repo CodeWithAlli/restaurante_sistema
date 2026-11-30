@@ -119,7 +119,7 @@ function MesaContent() {
     setPedidoActivo((prev: any) => ({ ...prev, estado: 'pidio_cuenta' }))
   }
 
-  if (cargando) return <div className="min-h-screen flex items-center justify-center font-display text-2xl text-humo">Cargando...</div>
+  if (cargando) return <div className="min-h-screen flex items-center justify-center font-display text-xl text-humo">Cargando...</div>
 
   if (pedidoActivo) {
     return (
@@ -148,7 +148,7 @@ function MesaContent() {
         enviando={enviando}
       />
       {mensaje && (
-        <div role="alert" className="animate-fade-in fixed top-5 left-1/2 -translate-x-1/2 z-[110] rounded-md border border-vino/60 bg-elevado px-6 py-3 font-medium text-marfil shadow-2xl">
+        <div role="alert" className="animate-fade-in fixed top-5 left-1/2 -translate-x-1/2 z-[110] rounded-xl border border-vino/60 bg-elevado px-6 py-3 font-medium text-marfil shadow-2xl">
           {mensaje}
         </div>
       )}
@@ -158,7 +158,7 @@ function MesaContent() {
 
 export default function ClientePage() {
   return (
-    <Suspense fallback={<div className="min-h-screen flex items-center justify-center font-display text-2xl text-humo">Cargando mesa...</div>}>
+    <Suspense fallback={<div className="min-h-screen flex items-center justify-center font-display text-xl text-humo">Cargando mesa...</div>}>
       <MesaContent />
     </Suspense>
   )

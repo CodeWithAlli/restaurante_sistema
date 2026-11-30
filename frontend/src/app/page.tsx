@@ -1,7 +1,7 @@
 export default function Home() {
   return (
     <main className="flex min-h-screen flex-col items-center justify-center gap-6 p-6 text-center">
-      <h1 className="font-display text-5xl font-medium sm:text-6xl">
+      <h1 className="font-display text-4xl font-semibold sm:text-5xl">
         Sistema de Restaurante
       </h1>
       <div className="hilo w-24" />

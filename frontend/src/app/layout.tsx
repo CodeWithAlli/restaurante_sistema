@@ -1,17 +1,27 @@
 import type { Metadata } from "next";
-import { Cormorant_Garamond, Jost } from "next/font/google";
+import { Inter, Poppins, Playfair_Display } from "next/font/google";
 import "./globals.css";
 
-const jost = Jost({
+// Interfaz
+const inter = Inter({
   subsets: ["latin"],
-  variable: "--font-jost",
+  variable: "--font-inter",
   display: "swap",
 });
 
-const cormorant = Cormorant_Garamond({
+// Títulos, cifras y botones
+const poppins = Poppins({
   subsets: ["latin"],
   weight: ["400", "500", "600", "700"],
-  variable: "--font-cormorant",
+  variable: "--font-poppins",
+  display: "swap",
+});
+
+// Solo el nombre del restaurante en la pantalla de acceso
+const playfair = Playfair_Display({
+  subsets: ["latin"],
+  weight: ["600", "700"],
+  variable: "--font-playfair",
   display: "swap",
 });
 
@@ -26,7 +36,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="es" className={`h-full ${jost.variable} ${cormorant.variable}`}>
+    <html lang="es" className={`h-full ${inter.variable} ${poppins.variable} ${playfair.variable}`}>
       <body className="min-h-full antialiased">{children}</body>
     </html>
   );

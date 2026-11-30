@@ -2,17 +2,19 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../../lib/supabaseClient'
 import Navigation from '../../components/Navigation'
+import Link from 'next/link'
 import {
-  TrendingUp, Users, ClipboardList,
-  DollarSign, CreditCard, Banknote, Smartphone
+  TrendingUp, Users, ClipboardList, Wallet,
+  CreditCard, Banknote, Smartphone, ChefHat, ScanLine
 } from 'lucide-react'
 import Encabezado from '../../components/ui/Encabezado'
+import IconoMesa from '../../components/ui/IconoMesa'
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip, Legend } from 'recharts'
 
 const METODOS: Record<string, { etiqueta: string; Icono: any; color: string; fondo: string }> = {
-  efectivo: { etiqueta: 'Efectivo', Icono: Banknote, color: 'text-salvia', fondo: 'bg-salvia/10' },
-  mercadopago: { etiqueta: 'Mercado Pago', Icono: Smartphone, color: 'text-bruma', fondo: 'bg-bruma/10' },
-  tarjeta: { etiqueta: 'Tarjeta', Icono: CreditCard, color: 'text-oro', fondo: 'bg-oro/10' },
+  efectivo: { etiqueta: 'Efectivo', Icono: Banknote, color: 'text-oro', fondo: 'bg-oro/15' },
+  mercadopago: { etiqueta: 'Mercado Pago', Icono: Smartphone, color: 'text-oro', fondo: 'bg-oro/15' },
+  tarjeta: { etiqueta: 'Tarjeta', Icono: CreditCard, color: 'text-oro', fondo: 'bg-oro/15' },
 }
 
 export default function CajaPage() {
@@ -59,9 +61,9 @@ export default function CajaPage() {
       })
 
       const datos = [
-        { name: 'Efectivo', value: metodos.efectivo, color: '#8daf86' }, // salvia
-        { name: 'Mercado Pago', value: metodos.mercadopago, color: '#8aa4c8' }, // bruma
-        { name: 'Tarjeta', value: metodos.tarjeta, color: '#c9a464' } // oro
+        { name: 'Efectivo', value: metodos.efectivo, color: '#38bdf8' }, // celeste
+        { name: 'Mercado Pago', value: metodos.mercadopago, color: '#a78bfa' }, // violeta
+        { name: 'Tarjeta', value: metodos.tarjeta, color: '#ff7a1a' } // naranja
       ].filter(d => d.value > 0) // Solo mostrar los que tienen ventas
 
       setDatosGrafico(datos)
@@ -82,19 +84,23 @@ export default function CajaPage() {
     return () => clearInterval(intervalo)
   }, [])
 
+  // Tarjetas de resumen: cada una con su color
   const resumen = [
-    { titulo: 'Ventas Totales', valor: `S/ ${ventasTotales.toLocaleString()}`, Icono: DollarSign, destacado: false },
-    { titulo: 'Ventas Hoy', valor: `S/ ${ventasHoy.toLocaleString()}`, Icono: TrendingUp, destacado: true },
-    { titulo: 'Mesas Ocupadas', valor: String(mesasOcupadas), Icono: Users, destacado: false },
-    { titulo: 'Pedidos Activos', valor: String(pedidosActivos), Icono: ClipboardList, destacado: false },
+    { titulo: 'Ventas Totales', valor: `S/ ${ventasTotales.toLocaleString()}`, Icono: Wallet, texto: 'text-salvia', fondo: 'bg-salvia/15' },
+    { titulo: 'Ventas Hoy', valor: `S/ ${ventasHoy.toLocaleString()}`, Icono: TrendingUp, texto: 'text-bruma', fondo: 'bg-bruma/15' },
+    { titulo: 'Mesas Ocupadas', valor: String(mesasOcupadas), Icono: IconoMesa, texto: 'text-oro', fondo: 'bg-oro/15' },
+    { titulo: 'Pedidos Activos', valor: String(pedidosActivos), Icono: ClipboardList, texto: 'text-violeta', fondo: 'bg-violeta/15' },
   ]
+
+  // Total de las ventas del gráfico (para mostrar el porcentaje de cada método)
+  const totalGrafico = datosGrafico.reduce((acc, d) => acc + d.value, 0)
 
   return (
     <div className="min-h-screen pb-10">
       <Navigation />
 
       <div className="mx-auto max-w-7xl p-6">
-        <Encabezado titulo="Caja / Resumen" descripcion="Control de ventas, pagos y pedidos">
+        <Encabezado titulo="Caja / Resumen" descripcion="Control de ventas, pagos y pedidos" Icono={Wallet}>
           <p className="flex items-center gap-2 self-start text-sm text-humo sm:self-auto">
             <span className="h-1.5 w-1.5 rounded-full bg-oro"></span>
             Actualización automática cada 5s
@@ -102,26 +108,26 @@ export default function CajaPage() {
         </Encabezado>
 
         {/* Resumen */}
-        <div className="mb-8 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-linea bg-linea lg:grid-cols-4">
-          {resumen.map(({ titulo, valor, Icono, destacado }) => (
-            <div key={titulo} className="bg-panel p-6">
-              <div className="flex items-center gap-2 text-sm text-humo">
-                <Icono strokeWidth={1.5} className="h-4 w-4 text-oro" />
-                {titulo}
+        <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {resumen.map(({ titulo, valor, Icono, texto, fondo }) => (
+            <div key={titulo} className="panel flex items-center gap-4 p-5">
+              <span className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl ${fondo} ${texto}`}>
+                <Icono strokeWidth={1.5} className="h-7 w-7" />
+              </span>
+              <div className="min-w-0">
+                <p className="text-sm text-humo">{titulo}</p>
+                <p className={`cifras font-display text-2xl font-semibold ${texto}`}>{valor}</p>
               </div>
-              <p className={`cifras mt-3 font-display text-4xl font-medium ${destacado ? 'text-oro-claro' : ''}`}>
-                {valor}
-              </p>
             </div>
           ))}
         </div>
 
         {/* Pagos y gráfico */}
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">
 
-          {/* Últimos pagos (2 columnas) */}
-          <div className="panel p-6 lg:col-span-2">
-            <h2 className="mb-2 font-display text-3xl font-medium">Últimos Pagos Recibidos</h2>
+          {/* Últimos pagos */}
+          <div className="panel p-6 lg:col-span-3">
+            <h2 className="mb-2 font-display text-xl font-semibold">Últimos Pagos Recibidos</h2>
 
             {ultimosPagos.length === 0 ? (
               <div className="py-10 text-center text-humo">
@@ -135,18 +141,18 @@ export default function CajaPage() {
                   return (
                     <li key={pago.id} className="flex items-center justify-between py-4">
                       <div className="flex items-center gap-4">
-                        <div className={`flex h-10 w-10 items-center justify-center rounded-full ${metodo.fondo} ${metodo.color}`}>
+                        <div className={`flex h-11 w-11 items-center justify-center rounded-xl ${metodo.fondo} ${metodo.color}`}>
                           <Icono strokeWidth={1.5} className="h-5 w-5" />
                         </div>
                         <div>
-                          <p className="font-medium">Pedido #{pago.id}</p>
+                          <p className="font-semibold">Pedido #{pago.id}</p>
                           <p className="text-xs text-humo">
                             {new Date(pago.creado_en).toLocaleString()}
                           </p>
                         </div>
                       </div>
                       <div className="text-right">
-                        <span className="cifras font-display text-2xl font-semibold text-salvia">+S/ {pago.total}</span>
+                        <span className="cifras font-display text-lg font-semibold text-salvia">+S/ {pago.total}</span>
                         <p className="text-xs text-humo">
                           {METODOS[pago.metodo_pago]?.etiqueta ?? pago.metodo_pago}
                         </p>
@@ -159,24 +165,24 @@ export default function CajaPage() {
           </div>
 
           {/* Gráfico de métodos de pago */}
-          <div className="panel p-6">
-            <h2 className="mb-6 font-display text-3xl font-medium">Resumen del Día</h2>
+          <div className="panel p-6 lg:col-span-2">
+            <h2 className="mb-4 font-display text-xl font-semibold">Resumen del Día</h2>
 
             {datosGrafico.length === 0 ? (
               <div className="py-10 text-center text-humo">
                 Aún no hay ventas hoy para mostrar el gráfico
               </div>
             ) : (
-              <div className="h-64 w-full">
+              <div className="relative h-60 w-full">
                 <ResponsiveContainer width="100%" height="100%">
                   <PieChart>
                     <Pie
                       data={datosGrafico}
-                      cx="50%"
+                      cx="38%"
                       cy="50%"
-                      innerRadius={60}
-                      outerRadius={80}
-                      paddingAngle={5}
+                      innerRadius={62}
+                      outerRadius={88}
+                      paddingAngle={3}
                       dataKey="value"
                     >
                       {datosGrafico.map((entry, index) => (
@@ -184,27 +190,40 @@ export default function CajaPage() {
                       ))}
                     </Pie>
                     <Tooltip
-                      contentStyle={{ backgroundColor: '#27221e', borderColor: '#3a332c', borderRadius: '6px' }}
-                      itemStyle={{ color: '#f2ebe0' }}
+                      contentStyle={{ backgroundColor: '#182235', borderColor: '#263247', borderRadius: '12px' }}
+                      itemStyle={{ color: '#f8fafc' }}
                       formatter={(value: any) => `S/ ${Number(value).toLocaleString()}`}
                     />
                     <Legend
-                      verticalAlign="bottom"
-                      height={36}
-                      iconType="circle"
-                      formatter={(value: any) => <span style={{ color: '#a69c8f' }}>{value}</span>}
+                      layout="vertical"
+                      verticalAlign="middle"
+                      align="right"
+                      iconType="square"
+                      formatter={(value: any, entry: any) => (
+                        <span style={{ color: '#f8fafc' }}>
+                          {value} <span style={{ color: '#9aa7bb' }}>{Math.round((entry.payload.value / totalGrafico) * 100)}%</span>
+                        </span>
+                      )}
                     />
                   </PieChart>
                 </ResponsiveContainer>
+
+                {/* Total en el centro del anillo */}
+                <div className="pointer-events-none absolute left-[38%] top-1/2 -translate-x-1/2 -translate-y-1/2 text-center">
+                  <p className="cifras font-display text-base font-semibold">S/ {ventasHoy.toLocaleString()}</p>
+                  <p className="text-xs text-humo">Ventas hoy</p>
+                </div>
               </div>
             )}
-
-            <div className="mt-4 border-t border-linea pt-4 text-center">
-              <p className="text-sm text-humo">Total vendido hoy</p>
-              <p className="cifras font-display text-4xl font-medium text-oro-claro">S/ {ventasHoy.toLocaleString()}</p>
-            </div>
           </div>
 
+        </div>
+
+        {/* Accesos rápidos */}
+        <div className="mt-6 flex flex-wrap gap-3">
+          <Link href="/cocina" className="btn btn-oro"><ChefHat strokeWidth={1.75} className="h-5 w-5" /> Ir a Cocina</Link>
+          <Link href="/salon" className="btn btn-bruma"><Users strokeWidth={1.75} className="h-5 w-5" /> Ir al Salón</Link>
+          <Link href="/mesa/4" className="btn btn-salvia"><ScanLine strokeWidth={1.75} className="h-5 w-5" /> Probar Mesa 4</Link>
         </div>
       </div>
     </div>

@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { createClient } from '../../lib/supabase/client'
 import { useRouter } from 'next/navigation'
 import Image from 'next/image'
-import { Mail, Lock, Eye, EyeOff, LogIn, QrCode } from 'lucide-react'
+import { Mail, Lock, Eye, EyeOff, ArrowRight, QrCode } from 'lucide-react'
 import Marca from '../../components/ui/Marca'
 
 export default function LoginPage() {
@@ -49,24 +49,21 @@ export default function LoginPage() {
 
       <div className="relative z-10 mx-auto flex w-full max-w-6xl flex-col items-center gap-12 px-6 py-12 lg:flex-row lg:justify-between">
 
-        {/* Texto de la izquierda (solo en pantallas grandes) */}
-        <div className="hidden max-w-md lg:block">
-          <Marca tamano="lg" />
-          <div className="hilo my-8 w-28" />
-          <p className="font-display text-3xl leading-snug text-marfil/85">
-            Gestión de menú, mesas y pedidos
-          </p>
+        {/* Marca de la izquierda (solo en pantallas grandes) */}
+        <div className="hidden max-w-md text-center lg:block">
+          <Marca tamano="lg" centrado />
+          <p className="mt-6 text-lg text-marfil/90">Gestión de Menú • Mesas • Pedidos</p>
         </div>
 
         {/* Tarjeta de acceso */}
-        <div className="panel w-full max-w-md bg-panel/85 p-8 shadow-2xl backdrop-blur-xl">
+        <div className="panel w-full max-w-md rounded-3xl bg-panel/70 p-8 shadow-2xl backdrop-blur-xl">
 
           <div className="mb-8 flex justify-center lg:hidden">
             <Marca tamano="md" />
           </div>
 
-          <div className="mb-8">
-            <h2 className="font-display text-4xl font-medium">Acceso al sistema</h2>
+          <div className="mb-8 text-center">
+            <h2 className="font-display text-2xl font-semibold">Acceso al Sistema</h2>
             <p className="mt-2 text-sm text-humo">Ingresa tus credenciales para administrar</p>
           </div>
 
@@ -110,30 +107,21 @@ export default function LoginPage() {
             </div>
 
             {error && (
-              <div role="alert" className="rounded-md border border-vino/40 bg-vino/10 p-3 text-center text-sm font-medium text-vino">
+              <div role="alert" className="rounded-xl border border-vino/40 bg-vino/10 p-3 text-center text-sm font-medium text-vino">
                 {error}
               </div>
             )}
 
             <button type="submit" disabled={cargando} className="btn btn-oro mt-2 w-full py-3.5 text-base">
-              {cargando ? 'Ingresando...' : <>Ingresar <LogIn strokeWidth={1.75} className="h-5 w-5" /></>}
+              {cargando ? 'Ingresando...' : <>Ingresar <ArrowRight strokeWidth={2} className="h-5 w-5" /></>}
             </button>
           </form>
 
-          <div className="relative my-8">
-            <div className="absolute inset-0 flex items-center">
-              <div className="w-full border-t border-linea" />
-            </div>
-            <div className="relative flex justify-center text-sm">
-              <span className="bg-panel px-4 text-tenue">o</span>
-            </div>
-          </div>
-
-          <div className="text-center">
-            <QrCode strokeWidth={1.25} className="mx-auto mb-3 h-8 w-8 text-oro" />
-            <p className="text-sm text-humo">
-              ¿Eres cliente? <br />
-              <span className="text-marfil/80">Escanea el código QR de tu mesa para ver el menú.</span>
+          <div className="mt-8 flex items-center gap-4 border-t border-linea/60 pt-6">
+            <QrCode strokeWidth={1.25} className="h-12 w-12 shrink-0 text-marfil" />
+            <p className="text-sm">
+              <span className="font-semibold">¿Eres cliente?</span> <br />
+              <span className="text-humo">Escanea el QR de tu mesa para ver el menú.</span>
             </p>
           </div>
 

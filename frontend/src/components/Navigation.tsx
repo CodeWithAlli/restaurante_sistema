@@ -41,9 +41,9 @@ export default function Navigation() {
   ]
 
   const claseEnlace = (activo: boolean) =>
-    `flex items-center gap-2 border-b-2 px-4 text-sm transition-colors ${
+    `flex items-center gap-2 border-b-2 px-4 text-sm font-medium transition-colors ${
       activo
-        ? 'border-oro text-oro-claro'
+        ? 'border-oro bg-gradient-to-t from-oro/15 to-transparent text-oro'
         : 'border-transparent text-humo hover:text-marfil'
     }`
 
@@ -71,7 +71,7 @@ export default function Navigation() {
         <div className="flex items-center gap-3">
           <button aria-label="Notificaciones" className="relative p-2 text-humo transition-colors hover:text-marfil">
             <Bell strokeWidth={1.5} className="h-5 w-5" />
-            <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-vino"></span>
+            <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-oro"></span>
           </button>
 
           {/* Usuario con menú desplegable */}
@@ -80,7 +80,7 @@ export default function Navigation() {
               onClick={() => setMenuOpen(!menuOpen)}
               className="flex items-center gap-2 rounded-full border border-linea py-1.5 pl-1.5 pr-3 transition-colors hover:border-oro/60"
             >
-              <span className="flex h-7 w-7 items-center justify-center rounded-full border border-oro/60 font-display text-sm text-oro">
+              <span className="flex h-7 w-7 items-center justify-center rounded-full border border-oro/60 bg-oro/15 font-display text-sm font-semibold text-oro">
                 A
               </span>
               <span className="hidden text-left sm:block">

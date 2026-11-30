@@ -4,7 +4,7 @@ import { supabase } from '../../lib/supabaseClient'
 import Navigation from '../../components/Navigation'
 import {
   Clock, CheckCircle2, AlertTriangle,
-  Search, Filter, MessageSquare
+  Search, Filter, MessageSquare, ChefHat
 } from 'lucide-react'
 import Encabezado from '../../components/ui/Encabezado'
 
@@ -96,11 +96,11 @@ export default function CocinaPage() {
 
       <div className="mx-auto max-w-7xl p-6">
 
-        <Encabezado titulo="Cocina" descripcion="Pedidos entrantes y en preparación">
+        <Encabezado titulo="Cocina" descripcion="Pedidos entrantes y en preparación" Icono={ChefHat}>
           {/* Reloj */}
           <div className="panel flex items-center gap-3 self-start px-5 py-3 sm:self-auto">
             <Clock strokeWidth={1.5} className="h-5 w-5 text-oro" />
-            <span className="cifras font-display text-3xl font-medium">{horaActual || '--:--'}</span>
+            <span className="cifras font-display text-2xl font-semibold">{horaActual || '--:--'}</span>
           </div>
         </Encabezado>
 
@@ -131,16 +131,16 @@ export default function CocinaPage() {
         {/* Tablero de pedidos */}
         <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
           {pedidosFiltrados.length === 0 && (
-            <div className="col-span-full rounded-lg border border-dashed border-linea py-20 text-center">
+            <div className="col-span-full rounded-2xl border border-dashed border-linea py-20 text-center">
               {pedidos.length === 0 ? (
                 <>
                   <CheckCircle2 strokeWidth={1.25} className="mx-auto mb-4 h-14 w-14 text-salvia/60" />
-                  <p className="font-display text-3xl text-humo">No hay pedidos pendientes. ¡Todo al día!</p>
+                  <p className="font-display text-2xl text-humo">No hay pedidos pendientes. ¡Todo al día!</p>
                 </>
               ) : (
                 <>
                   <Search strokeWidth={1.25} className="mx-auto mb-4 h-14 w-14 text-tenue" />
-                  <p className="font-display text-3xl text-humo">No se encontraron pedidos con esos filtros.</p>
+                  <p className="font-display text-2xl text-humo">No se encontraron pedidos con esos filtros.</p>
                   <button onClick={() => { setBusqueda(''); setSoloDemorados(false); }} className="mt-4 text-sm text-oro underline-offset-4 hover:underline">
                     Limpiar filtros
                   </button>
@@ -179,7 +179,7 @@ export default function CocinaPage() {
                 <div className="mb-4 flex items-start justify-between">
                   <div>
                     <p className="text-sm text-humo">Mesa</p>
-                    <h2 className="cifras font-display text-6xl font-medium leading-none">{pedido.mesas?.numero_mesa}</h2>
+                    <h2 className="cifras font-display text-5xl font-semibold leading-none">{pedido.mesas?.numero_mesa}</h2>
                   </div>
                   <div className="flex flex-col items-end gap-2">
                     <div className={`flex items-center gap-1 rounded-full border px-3 py-1 text-xs font-medium ${tagEstado}`}>
@@ -197,7 +197,7 @@ export default function CocinaPage() {
                 <div className="mb-5 flex-1 border-y border-linea py-2">
                   {pedido.pedido_detalles?.map((detalle: any, index: number) => (
                     <div key={index} className="flex items-baseline gap-3 border-b border-linea/60 py-2.5 last:border-0">
-                      <span className="cifras w-10 shrink-0 font-display text-3xl font-semibold leading-none text-oro">
+                      <span className="cifras w-10 shrink-0 font-display text-2xl font-semibold leading-none text-oro">
                         {detalle.cantidad}×
                       </span>
                       <span className="text-lg">{detalle.nombre_plato}</span>

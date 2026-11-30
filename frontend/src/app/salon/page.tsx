@@ -2,8 +2,9 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../../lib/supabaseClient'
 import Navigation from '../../components/Navigation'
-import { CheckCircle2, DollarSign, Bell, X, Check, Banknote, CreditCard, Wallet, Smartphone } from 'lucide-react'
+import { CheckCircle2, DollarSign, Bell, X, Check, Banknote, CreditCard, Wallet, Smartphone, Users } from 'lucide-react'
 import Encabezado from '../../components/ui/Encabezado'
+import IconoMesa from '../../components/ui/IconoMesa'
 
 const METODOS = [
   { id: 'efectivo', nombre: 'Efectivo', detalle: 'Pago en dinero físico', Icono: Banknote },
@@ -98,9 +99,9 @@ export default function SalonPage() {
       <Navigation />
 
       <div className="mx-auto max-w-7xl p-6">
-        <Encabezado titulo="Salón / Mesero" descripcion="Controla el estado de las mesas y atiende los pedidos">
+        <Encabezado titulo="Salón / Mesero" descripcion="Controla el estado de las mesas y atiende los pedidos" Icono={Users}>
           {alertaGlobal && (
-            <div role="alert" className="flex animate-pulse items-center gap-2 self-start rounded-full border border-vino/60 bg-vino/10 px-4 py-2 font-medium text-vino sm:self-auto">
+            <div role="alert" className="flex animate-pulse items-center gap-2 self-start rounded-full border border-oro/60 bg-oro/15 px-4 py-2 text-sm font-medium text-oro-claro sm:self-auto">
               <Bell strokeWidth={1.5} className="h-4 w-4" />
               Hay mesas llamando
             </div>
@@ -113,61 +114,59 @@ export default function SalonPage() {
             const pidioCuenta = mesa.pedidos?.find((p: any) => p.estado === 'pidio_cuenta')
             const pedidoActivo = mesa.pedidos?.find((p: any) => ['recibido', 'en_cocina', 'listo', 'pidio_cuenta'].includes(p.estado))
 
-            let estilo = { barra: 'bg-linea', fondo: '', punto: 'bg-tenue', texto: 'text-humo', etiqueta: 'Libre' }
+            // Estilo de la tarjeta según el estado de la mesa
+            let estilo = { borde: 'border-linea', fondo: '', punto: 'bg-salvia', texto: 'text-humo', icono: 'bg-elevado text-humo', etiqueta: 'Libre' }
 
             if (mesa.alerta_mozo) {
-              estilo = { barra: 'bg-vino', fondo: 'bg-vino/10 animate-pulse', punto: 'bg-vino', texto: 'text-vino', etiqueta: 'Llamando' }
+              estilo = { borde: 'border-vino/70', fondo: 'bg-vino/10 animate-pulse', punto: 'bg-vino', texto: 'text-vino', icono: 'bg-vino/20 text-vino', etiqueta: 'Llamando' }
             } else if (pidioCuenta) {
-              estilo = { barra: 'bg-oro', fondo: 'bg-oro/5', punto: 'bg-oro', texto: 'text-oro-claro', etiqueta: 'Cuenta' }
+              estilo = { borde: 'border-oro/60', fondo: 'bg-oro/5', punto: 'bg-oro', texto: 'text-oro-claro', icono: 'bg-oro/20 text-oro', etiqueta: 'Cuenta' }
             } else if (pedidoListo) {
-              estilo = { barra: 'bg-salvia', fondo: 'bg-salvia/5', punto: 'bg-salvia', texto: 'text-salvia', etiqueta: 'Listo' }
+              estilo = { borde: 'border-salvia/50', fondo: 'bg-salvia/5', punto: 'bg-salvia', texto: 'text-salvia', icono: 'bg-salvia/20 text-salvia', etiqueta: 'Listo' }
             } else if (pedidoActivo) {
-              estilo = { barra: 'bg-bruma', fondo: 'bg-bruma/5', punto: 'bg-bruma', texto: 'text-bruma', etiqueta: 'Ocupada' }
+              estilo = { borde: 'border-bruma/50', fondo: 'bg-bruma/5', punto: 'bg-bruma', texto: 'text-bruma', icono: 'bg-bruma/20 text-bruma', etiqueta: 'Ocupada' }
             }
 
             return (
-              <div key={mesa.id} className={`panel relative flex min-h-44 flex-col overflow-hidden p-5 ${estilo.fondo}`}>
-                <span className={`absolute inset-y-0 left-0 w-1 ${estilo.barra}`} />
+              <div key={mesa.id} className={`panel flex min-h-32 flex-col gap-4 p-4 ${estilo.borde} ${estilo.fondo}`}>
 
-                <div className="mb-5 flex items-start justify-between">
-                  <div>
-                    <p className="text-sm text-humo">Mesa</p>
-                    <h2 className="cifras font-display text-5xl font-medium leading-none">{mesa.numero_mesa}</h2>
-                  </div>
-                  <span className={`flex items-center gap-2 text-sm font-medium ${estilo.texto}`}>
-                    <span className={`h-2 w-2 rounded-full ${estilo.punto}`}></span>
-                    {estilo.etiqueta}
+                <div className="flex items-center gap-3">
+                  <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl ${estilo.icono}`}>
+                    {mesa.alerta_mozo || pedidoActivo
+                      ? <Users strokeWidth={1.5} className="h-6 w-6" />
+                      : <IconoMesa className="h-6 w-6" />}
                   </span>
+                  <div>
+                    <h2 className="cifras font-display text-lg font-semibold leading-tight">Mesa {mesa.numero_mesa}</h2>
+                    <span className={`mt-0.5 flex items-center gap-1.5 text-sm ${estilo.texto}`}>
+                      <span className={`h-2 w-2 rounded-full ${estilo.punto}`}></span>
+                      {estilo.etiqueta}
+                    </span>
+                  </div>
                 </div>
 
                 <div className="mt-auto space-y-2">
                   {mesa.alerta_mozo && (
-                    <button onClick={() => atenderMesa(mesa.id)} className="btn btn-granate w-full">
+                    <button onClick={() => atenderMesa(mesa.id)} className="btn btn-granate w-full py-2.5 text-sm">
                       <Bell strokeWidth={1.5} className="h-4 w-4" /> Atender Llamado
                     </button>
                   )}
 
                   {pidioCuenta && (
-                    <button onClick={() => setMesaACobrar({ pedidoId: pidioCuenta.id, mesaId: mesa.id })} className="btn btn-oro w-full">
+                    <button onClick={() => setMesaACobrar({ pedidoId: pidioCuenta.id, mesaId: mesa.id })} className="btn btn-oro w-full py-2.5 text-sm">
                       <DollarSign strokeWidth={1.75} className="h-4 w-4" /> Cobrar / Cerrar
                     </button>
                   )}
 
                   {pedidoListo && !pidioCuenta && (
-                    <button onClick={() => entregarPedido(pedidoListo.id)} className="btn btn-salvia w-full">
+                    <button onClick={() => entregarPedido(pedidoListo.id)} className="btn btn-salvia w-full py-2.5 text-sm">
                       <CheckCircle2 strokeWidth={1.75} className="h-4 w-4" /> Entregar Pedido
                     </button>
                   )}
 
                   {!pedidoListo && !pidioCuenta && pedidoActivo && !mesa.alerta_mozo && (
-                    <div className="rounded-md bg-bruma/10 py-2.5 text-center text-sm text-bruma">
+                    <div className="rounded-xl bg-bruma/10 py-2.5 text-center text-sm text-bruma">
                       En preparación...
-                    </div>
-                  )}
-
-                  {!pedidoActivo && !mesa.alerta_mozo && (
-                    <div className="rounded-md border border-dashed border-linea py-2.5 text-center text-sm text-humo">
-                      Mesa Libre
                     </div>
                   )}
                 </div>
@@ -186,7 +185,7 @@ export default function SalonPage() {
               <div className="flex items-center gap-4">
                 <Wallet strokeWidth={1.25} className="h-9 w-9 text-oro" />
                 <div>
-                  <h3 className="font-display text-3xl font-medium">¿Cómo pagó el cliente?</h3>
+                  <h3 className="font-display text-2xl font-semibold">¿Cómo pagó el cliente?</h3>
                   <p className="mt-1 text-sm text-humo">Selecciona el método de pago del pedido.</p>
                 </div>
               </div>
@@ -198,14 +197,14 @@ export default function SalonPage() {
                 <button
                   key={id}
                   onClick={() => setMetodoSeleccionado(id)}
-                  className={`flex flex-col items-center justify-center gap-3 rounded-lg border p-6 transition-colors ${
+                  className={`flex flex-col items-center justify-center gap-3 rounded-2xl border p-6 transition-colors ${
                     metodoSeleccionado === id
                       ? 'border-oro bg-oro/10'
                       : 'border-linea bg-fondo hover:border-oro/60'
                   }`}
                 >
                   <Icono strokeWidth={1.25} className={`h-10 w-10 ${metodoSeleccionado === id ? 'text-oro-claro' : 'text-humo'}`} />
-                  <span className="font-display text-2xl font-medium">{nombre}</span>
+                  <span className="font-display text-xl font-semibold">{nombre}</span>
                   <span className="text-center text-xs text-humo">{detalle}</span>
                 </button>
               ))}

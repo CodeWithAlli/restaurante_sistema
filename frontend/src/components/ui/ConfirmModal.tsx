@@ -19,7 +19,7 @@ export default function ConfirmModal({ isOpen, title, message, onConfirm, onCanc
 
         <div className="mb-4 mt-1 flex items-center gap-3">
           <AlertTriangle strokeWidth={1.5} className="h-6 w-6 text-vino" />
-          <h3 className="font-display text-2xl font-medium">{title}</h3>
+          <h3 className="font-display text-xl font-semibold">{title}</h3>
         </div>
 
         <p className="mb-6 text-humo">{message}</p>
